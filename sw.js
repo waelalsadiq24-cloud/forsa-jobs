@@ -1,4 +1,4 @@
-const CACHE = 'mj-v7';
+const CACHE = 'mj-v8';
 const SHELL = ['./', 'index.html', 'admin.html', 'style.css', 'common.js', 'categories.js', 'store.js', 'firebase-config.js', 'icon-192.png', 'cairo-ar.woff2', 'cairo-la.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

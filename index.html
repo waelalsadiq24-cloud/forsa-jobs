@@ -71,7 +71,7 @@ function draw(){
   ${[j.sub || catOf(j),j.city,j.type].filter(Boolean).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}${j.salary?`<span class="tag pay">${esc(j.salary)}</span>`:''}
   <div class="txt">${esc(j.description)}</div>
   ${j.requirements?`<details><summary>الشروط</summary><div class="txt">${esc(j.requirements)}</div></details>`:''}
-  <div class="foot"><span>نُشر ${date(j.created)}</span><button data-id="${esc(j.id)}">قدّم الآن</button></div></div>`).join('') : '<div class="empty">ماكو وظائف حالياً</div>';
+  <div class="foot"><span>نُشر ${date(j.created)}</span>${/^https:\/\//i.test(j.link||'') ? `<a href="${esc(j.link)}" target="_blank" rel="noopener noreferrer"><button>قدّم عبر رابط الشركة</button></a>` : `<button data-id="${esc(j.id)}">قدّم الآن</button>`}</div></div>`).join('') : '<div class="empty">ماكو وظائف حالياً</div>';
 }
 $('#chips').onclick = e => { const v = e.target.dataset.v; if (v === undefined) return; cat = v; sub = ''; chips(); draw(); };
 $('#subs').onclick = e => { const v = e.target.dataset.v; if (v === undefined) return; sub = v; chips(); draw(); };

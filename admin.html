@@ -38,6 +38,7 @@
 <label>الراتب</label><input name="salary" placeholder="اختياري">
 <label>الوصف *</label><textarea name="description" rows="4" required></textarea>
 <label>الشروط</label><textarea name="requirements" rows="3"></textarea>
+<label>رابط تقديم خارجي (اختياري)</label><input name="link" type="url" dir="ltr" pattern="https://.*" placeholder="https://...">
 <div class="row"><button>حفظ ونشر</button><button type="button" class="ghost" id="close">إلغاء</button></div>
 </form></dialog>
 <div id="toast"></div>
@@ -50,7 +51,7 @@ const db = await getStore();
 $('#cat').innerHTML = Object.keys(CATS).map(c => `<option>${esc(c)}</option>`).join('');
 const fillSub = () => $('#sub').innerHTML = '<option value="">بدون تحديد</option>' + (CATS[$('#cat').value] || []).map(x => `<option>${esc(x)}</option>`).join('');
 $('#cat').onchange = fillSub;
-const FIELDS = ['title','employer','category','sub','city','type','salary','description','requirements'];
+const FIELDS = ['title','employer','category','sub','city','type','salary','description','requirements','link'];
 let jobs = [], apps = [], editing;
 const fail = e => { console.error(e); toast('صار خطأ، حاول مرة ثانية'); };
 async function load(){
