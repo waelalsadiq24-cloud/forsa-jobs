@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function short(v, n) { return v is string && v.size() <= n; }
+
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+    match /jobs/{id} {
+      allow read: if resource.data.active == true || isAdmin();
+      allow write: if isAdmin();
+    }
+    match /applications/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['jobId','jobTitle','cvName','name','phone','city','qualification','experience','note','chunks','created'])
+        && get(/databases/$(database)/documents/jobs/$(request.resource.data.jobId)).data.active == true
+        && short(request.resource.data.jobTitle, 200) && short(request.resource.data.cvName, 100)
+        && short(request.resource.data.name, 80) && short(request.resource.data.phone, 20)
+        && short(request.resource.data.city, 80) && short(request.resource.data.qualification, 120)
+        && short(request.resource.data.experience, 60) && short(request.resource.data.note, 1000)
+        && request.resource.data.chunks is int && request.resource.data.chunks >= 1 && request.resource.data.chunks <= 6
+        && request.resource.data.created is int;
+      allow read, delete: if isAdmin();
+
+      match /chunks/{n} {
+        allow create: if n in ['0','1','2','3','4','5']
+          && !exists(/databases/$(database)/documents/applications/$(id))
+          && existsAfter(/databases/$(database)/documents/applications/$(id))
+          && request.resource.data.keys().hasOnly(['data'])
+          && short(request.resource.data.data, 700000);
+        allow read, delete: if isAdmin();
+      }
+    }
+  }
+}

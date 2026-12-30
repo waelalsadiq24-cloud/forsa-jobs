@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فرصة عمل - الإدارة</title>
+<link rel="manifest" href="admin.webmanifest">
+<meta name="theme-color" content="#0b2942">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><img src="icon-192.png" alt=""><h1>فرصة عمل<small>لوحة الإدارة</small></h1><button id="install" class="gold" hidden>تثبيت التطبيق</button><button id="out" class="ghost" hidden>خروج</button></header>
+<main>
+<div id="ios" class="note" hidden>للتثبيت على الآيفون: مشاركة ← إضافة إلى الشاشة الرئيسية</div>
+<div id="demo" class="note" hidden>وضع التجربة: البيانات محفوظة على هذا الجهاز فقط. اربط Firebase حتى يشوفها الكل.</div>
+<form id="login" class="card" hidden>
+<label>الإيميل</label><input name="email" type="email" required>
+<label>كلمة السر</label><input name="pass" type="password" required>
+<div class="row"><button>دخول</button></div>
+</form>
+<div id="panel" hidden>
+<div class="row" style="margin:0 0 12px"><button id="tJobs">الإعلانات</button><button id="tApps" class="ghost">الطلبات</button></div>
+<section id="sJobs"><button id="add" class="gold" style="width:100%;margin-bottom:12px">+ إعلان جديد</button><div id="jobs"></div></section>
+<section id="sApps" hidden><select id="filter" style="margin-bottom:12px"></select><div id="apps"></div></section>
+</div>
+</main>
+<dialog id="dlg"><form id="f">
+<h2>إعلان وظيفة</h2>
+<label>عنوان الوظيفة *</label><input name="title" required>
+<label>جهة العمل *</label><input name="employer" required>
+<label>القطاع *</label><select name="category" id="cat"></select>
+<label>الاختصاص</label><select name="sub" id="sub"></select>
+<label>المكان</label><input name="city">
+<label>نوع الدوام</label><select name="type"><option>دوام كامل</option><option>دوام جزئي</option><option>تدريب</option></select>
+<label>الراتب</label><input name="salary" placeholder="اختياري">
+<label>الوصف *</label><textarea name="description" rows="4" required></textarea>
+<label>الشروط</label><textarea name="requirements" rows="3"></textarea>
+<div class="row"><button>حفظ ونشر</button><button type="button" class="ghost" id="close">إلغاء</button></div>
+</form></dialog>
+<div id="toast"></div>
+<script type="module">
+import { CATS } from './categories.js';
+import { $, esc, date, toast, pwa } from './common.js';
+import { getStore, DEMO } from './store.js';
+pwa(); $('#demo').hidden = !DEMO;
+const db = await getStore();
+$('#cat').innerHTML = Object.keys(CATS).map(c => `<option>${esc(c)}</option>`).join('');
+const fillSub = () => $('#sub').innerHTML = '<option value="">بدون تحديد</option>' + (CATS[$('#cat').value] || []).map(x => `<option>${esc(x)}</option>`).join('');
+$('#cat').onchange = fillSub;
+const FIELDS = ['title','employer','category','sub','city','type','salary','description','requirements'];
+let jobs = [], apps = [], editing;
+const fail = e => { console.error(e); toast('صار خطأ، حاول مرة ثانية'); };
+async function load(){
+  try { [jobs, apps] = await Promise.all([db.jobs(true), db.apps()]); } catch(e){ return fail(e); }
+  $('#jobs').innerHTML = jobs.length ? jobs.map(j=>`<div class="card"><h2>${esc(j.title)}</h2><div class="meta">${esc(j.employer)} · ${date(j.created)} · ${apps.filter(a=>a.jobId===j.id).length} طلب</div>
+  <span class="tag">${j.active?'منشور':'متوقف'}</span>
+  <div class="row" data-id="${esc(j.id)}"><button class="ghost" data-a="edit">تعديل</button><button class="ghost" data-a="toggle">${j.active?'إيقاف':'نشر'}</button><button class="red" data-a="del">حذف</button></div></div>`).join('') : '<div class="empty">بعد ما ناشر أي إعلان</div>';
+  const sel = $('#filter').value;
+  const titles = new Map(apps.map(a=>[a.jobId,a.jobTitle]));
+  $('#filter').innerHTML = `<option value="">كل الطلبات (${apps.length})</option>` + [...titles].map(([i,t])=>`<option value="${esc(i)}">${esc(t)}</option>`).join('');
+  $('#filter').value = titles.has(sel) ? sel : '';
+  drawApps();
+}
+function drawApps(){
+  const v = $('#filter').value, a = apps.filter(x=>!v||x.jobId===v);
+  $('#apps').innerHTML = a.length ? a.map(x=>{ const p = String(x.phone).replace(/\D/g,'').replace(/^0/,'964');
+    return `<div class="card"><h2>${esc(x.name)}</h2><div class="meta">${esc(x.jobTitle)} · ${date(x.created)}</div>
+    <div class="txt">الهاتف: ${esc(x.phone)}\nالسكن: ${esc(x.city)}\nالتحصيل: ${esc(x.qualification)}\nالخبرة: ${esc(x.experience)}\n${esc(x.note)}</div>
+    <div class="row" data-id="${esc(x.id)}"><button data-a="cv">تنزيل CV</button><a href="https://wa.me/${p}" target="_blank" rel="noopener"><button class="ghost">واتساب</button></a><button class="red" data-a="del">حذف</button></div></div>`}).join('') : '<div class="empty">ماكو طلبات</div>';
+}
+$('#filter').onchange = drawApps;
+const tab = apps_ => { $('#sApps').hidden=!apps_; $('#sJobs').hidden=apps_; $('#tApps').className=apps_?'':'ghost'; $('#tJobs').className=apps_?'ghost':''; if(apps_) load(); };
+$('#tJobs').onclick=()=>tab(false); $('#tApps').onclick=()=>tab(true);
+function open(j){ editing=j; const f=$('#f'); f.reset(); if(j) $('#cat').value=CATS[j.category]?j.category:'أخرى'; fillSub(); if(j) for(const k of FIELDS) if(k!=='category') f.elements[k].value=j[k]||''; $('#dlg').showModal(); }
+$('#add').onclick=()=>open(); $('#close').onclick=()=>$('#dlg').close();
+$('#f').onsubmit=async e=>{ e.preventDefault(); const j={active: editing?editing.active:true}; for(const k of FIELDS) j[k]=e.target.elements[k].value.trim(); if(editing) j.id=editing.id;
+  try{ await db.saveJob(j); $('#dlg').close(); toast('تم الحفظ'); load(); }catch(x){ fail(x); } };
+$('#jobs').onclick=async e=>{ const a=e.target.dataset.a; if(!a) return; const j=jobs.find(x=>x.id===e.target.parentNode.dataset.id);
+  try{ if(a==='edit') return open(j); if(a==='toggle') await db.saveJob({id:j.id,active:!j.active}); if(a==='del'){ if(!confirm('تحذف الإعلان؟')) return; await db.deleteJob(j.id); } load(); }catch(x){ fail(x); } };
+$('#apps').onclick=async e=>{ const a=e.target.dataset.a; if(!a) return; const x=apps.find(y=>y.id===e.target.closest('[data-id]').dataset.id);
+  try{
+    if(a==='del'){ if(!confirm('تحذف الطلب والـCV نهائياً؟')) return; await db.deleteApp(x); return load(); }
+    const bin=atob(await db.cv(x)), u=Uint8Array.from(bin,c=>c.charCodeAt(0));
+    const l=document.createElement('a'); l.href=URL.createObjectURL(new Blob([u],{type:'application/octet-stream'})); l.download=x.cvName.replace(/[\\/:*?"<>|]/g,'_'); l.click(); setTimeout(()=>URL.revokeObjectURL(l.href),5000);
+  }catch(x){ fail(x); } };
+$('#login').onsubmit=async e=>{ e.preventDefault(); try{ await db.login(e.target.email.value, e.target.pass.value); }catch{ toast('الإيميل أو كلمة السر غلط'); } };
+$('#out').onclick=()=>db.logout();
+db.onAuth(ok=>{ $('#panel').hidden=!ok; $('#login').hidden=ok; $('#out').hidden=!ok||DEMO; if(ok) load(); });
+</script>
+</body></html>

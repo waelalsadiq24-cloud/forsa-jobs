@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فرصة عمل</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b2942">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="has-nav">
+<header><img src="icon-192.png" alt=""><h1>فرصة عمل<small>إعلانات الوظائف</small></h1><button id="install" class="gold" hidden>تثبيت التطبيق</button></header>
+<main>
+<div id="ios" class="note" hidden>للتثبيت على الآيفون: مشاركة ← إضافة إلى الشاشة الرئيسية</div>
+<div id="demo" class="note" hidden>وضع التجربة: البيانات محفوظة على هذا الجهاز فقط. اربط Firebase حتى يشوفها الكل.</div>
+<section id="pHome">
+<div class="hero-card"><div class="hc-top"><div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M12 11v5M9.500 13.500h5"/></svg></div><div><small>فرصة عمل</small><b>وظيفتك الجاية تبدأ من هنا</b></div></div><p>تصفّح الإعلانات وقدّم بدقيقة وحدة، وأرفق سيرتك الذاتية.</p></div>
+<button class="hero-card" id="go"><span class="hc-top"><span class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 4 2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4"/></svg></span><span><small>ابدأ هنا</small><b>التقديم على الوظائف</b></span><span class="arrow">←</span></span><p>شوف الوظائف المتاحة واختر اللي تناسبك</p></button>
+<div class="panel"><h3>الوظائف المتاحة</h3><div class="stats" id="stats"></div><div class="tiles" id="tiles"></div></div>
+</section>
+<section id="pJobs" hidden>
+<div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="ابحث عن وظيفة أو مكان..." aria-label="بحث"></div>
+<div class="chips" id="chips"></div>
+<div class="chips" id="subs"></div>
+<div class="count" id="count"></div>
+<div id="list"><div class="empty">جاري التحميل...</div></div>
+</section>
+<section id="pMine" hidden></section>
+</main>
+<nav id="nav"><button class="on" data-p="Home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>الرئيسية</button><button data-p="Jobs"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M12 11v5M9.500 13.500h5"/></svg>الوظائف</button><button data-p="Mine"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg>طلباتي</button></nav>
+<dialog id="dlg">
+<form id="f">
+<h2 id="title"></h2>
+<label>الاسم الكامل *</label><input name="name" required maxlength="80">
+<label>رقم الهاتف *</label><input name="phone" type="tel" required maxlength="20" placeholder="07XXXXXXXXX">
+<label>السكن</label><input name="city" maxlength="80">
+<label>التحصيل الدراسي والاختصاص *</label><input name="qualification" required maxlength="120">
+<label>سنوات الخبرة</label><input name="experience" maxlength="60">
+<label>ملاحظات</label><textarea name="note" rows="3" maxlength="1000"></textarea>
+<label>السيرة الذاتية CV * (PDF أو Word أو صورة، أقل من 3MB)</label>
+<input name="cv" type="file" required accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+<div class="row"><button id="send">إرسال الطلب</button><button type="button" class="ghost" id="close">إلغاء</button></div>
+</form>
+<div id="toast"></div>
+</dialog>
+<script type="module">
+import { CATS } from './categories.js';
+import { $, esc, date, pwa } from './common.js';
+import { getStore, DEMO, MAX_CV } from './store.js';
+pwa(); $('#demo').hidden = !DEMO;
+let db, jobs = [], job;
+function toast(m){ const t=$('#toast'); if(!$('#dlg').open){alert(m);return} t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3500) }
+let cat = '', sub = '';
+const catOf = j => CATS[j.category] ? j.category : 'أخرى';
+const chip = (v, on, label) => `<button class="${on ? 'on' : ''}" data-v="${esc(v)}">${esc(label)}</button>`;
+function chips(){
+  $('#chips').innerHTML = chip('', !cat, 'الكل') + Object.keys(CATS).map(c => chip(c, c === cat, c)).join('');
+  const s = CATS[cat] || [];
+  $('#subs').innerHTML = s.length ? chip('', !sub, 'كل الاختصاصات') + s.map(x => chip(x, x === sub, x)).join('') : '';
+}
+chips();
+function draw(){
+  const q = $('#q').value.trim().toLowerCase();
+  const a = jobs.filter(j => (!cat || catOf(j) === cat) && (!sub || j.sub === sub) && [j.title,j.employer,j.city,j.sub,j.description].join(' ').toLowerCase().includes(q));
+  $('#count').textContent = `الوظائف المتاحة: ${a.length}`;
+  $('#list').innerHTML = a.length ? a.map(j => `<div class="card">
+  <div class="job-top"><div class="av">${esc([...j.employer.trim()][0])}</div><div><h2>${esc(j.title)}</h2><div class="meta">${esc(j.employer)}</div></div></div>
+  ${[j.sub || catOf(j),j.city,j.type].filter(Boolean).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}${j.salary?`<span class="tag pay">${esc(j.salary)}</span>`:''}
+  <div class="txt">${esc(j.description)}</div>
+  ${j.requirements?`<details><summary>الشروط</summary><div class="txt">${esc(j.requirements)}</div></details>`:''}
+  <div class="foot"><span>نُشر ${date(j.created)}</span><button data-id="${esc(j.id)}">قدّم الآن</button></div></div>`).join('') : '<div class="empty">ماكو وظائف حالياً</div>';
+}
+$('#chips').onclick = e => { const v = e.target.dataset.v; if (v === undefined) return; cat = v; sub = ''; chips(); draw(); };
+$('#subs').onclick = e => { const v = e.target.dataset.v; if (v === undefined) return; sub = v; chips(); draw(); };
+const mine = () => { try { return JSON.parse(localStorage.getItem('mj_mine')) || []; } catch { return []; } };
+function show(p){
+  for (const n of ['Home','Jobs','Mine']) $('#p'+n).hidden = n !== p;
+  for (const b of $('#nav').children) b.classList.toggle('on', b.dataset.p === p);
+  if (p === 'Mine') { const a = mine(); $('#pMine').innerHTML = a.length ? a.map(x => `<div class="card"><h2>${esc(x.title)}</h2><div class="meta">${esc(x.employer)} · قدّمت ${date(x.at)}</div><span class="tag">تم الإرسال</span></div>`).join('') : '<div class="empty">بعد ما قدّمت على أي وظيفة من هذا الجهاز</div>'; }
+  scrollTo(0, 0);
+}
+function home(){
+  const n = t => jobs.filter(j => j.type === t).length;
+  $('#stats').innerHTML = [['كل الوظائف', jobs.length], ['دوام كامل', n('دوام كامل')], ['دوام جزئي', n('دوام جزئي')]].map(([t,v]) => `<div><b>${v}</b>${t}</div>`).join('');
+  $('#tiles').innerHTML = Object.keys(CATS).map(k => `<button data-c="${esc(k)}"><div class="av">${esc([...k.replace(/^القطاع /, '').replace(/^ال/, '')][0])}</div>${esc(k)}<small>وظائف: ${jobs.filter(j => catOf(j) === k).length}</small></button>`).join('');
+}
+$('#nav').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.p); };
+$('#go').onclick = () => { cat = sub = ''; chips(); draw(); show('Jobs'); };
+$('#tiles').onclick = e => { const b = e.target.closest('button'); if (b) { $('#q').value = ''; cat = b.dataset.c; sub = ''; chips(); draw(); show('Jobs'); } };
+$('#q').oninput = draw;
+$('#list').onclick = e => { const id = e.target.dataset.id; if(!id) return; job = jobs.find(j=>j.id===id); $('#title').textContent = 'التقديم على: ' + job.title; $('#dlg').showModal(); };
+$('#close').onclick = () => $('#dlg').close();
+$('#f').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target.elements, file = f.cv.files[0];
+  if(!/\.(pdf|docx?|jpe?g|png)$/i.test(file.name)) return toast('نوع الملف غير مقبول');
+  if(file.size > MAX_CV) return toast('حجم الملف أكبر من 3MB');
+  const data = { jobId: job.id, jobTitle: job.title, cvName: file.name.slice(-100) };
+  for (const k of ['name','phone','city','qualification','experience','note']) data[k] = f[k].value.trim();
+  $('#send').disabled = true; $('#send').textContent = 'جاري الإرسال...';
+  try { await db.apply(data, file); try { localStorage.setItem('mj_mine', JSON.stringify([{ title: job.title, employer: job.employer, at: Date.now() }, ...mine()])); } catch {} e.target.reset(); $('#dlg').close(); alert('وصل طلبك، بالتوفيق'); }
+  catch(err){ console.error(err); toast('ما انرسل الطلب، تأكد من الإنترنت وحاول مرة ثانية'); }
+  $('#send').disabled = false; $('#send').textContent = 'إرسال الطلب';
+};
+try { db = await getStore(); jobs = await db.jobs(false); draw(); home(); }
+catch(err){ console.error(err); $('#list').innerHTML = '<div class="empty">تعذر الاتصال، حدّث الصفحة</div>'; }
+</script>
+</body></html>
