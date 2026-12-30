@@ -1,8 +1,6 @@
-// الصق هنا إعدادات مشروعك من Firebase (Project settings ← Your apps ← Web)
-// طالما apiKey فارغ يشتغل التطبيق بوضع التجربة (البيانات تنحفظ على جهازك فقط)
 export const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  appId: ""
+  apiKey: "AIzaSyCO7s_835mRm2r8jb9XsEHFSSk6YuPJ8_g",
+  authDomain: "forsa-jobs-6aaaf.firebaseapp.com",
+  projectId: "forsa-jobs-6aaaf",
+  appId: "1:60688991455:web:c5c8923015dd86b3cad56a"
 };
